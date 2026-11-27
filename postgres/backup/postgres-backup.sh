@@ -6,7 +6,7 @@
 # [1/5] Log in to Infisical as the postgres-backup machine identity and fetch the R2 keys.
 # [2/5] pg_dumpall inside the `postgres` container (every database, plus the roles and their
 #       passwords), streamed straight into gzip: only the compressed temp file ever touches disk.
-# [3/5] Upload it as backup-YYYY-MM-DDTHH:MM:SSZ.sql.gz (ISO 8601, UTC).
+# [3/5] Upload it as backup-YYYY-MM-DD-HH:MM:SS-AM-Central.sql.gz (12-hour clock, US Central time).
 # [4/5] Only once the upload worked: list the backups and delete the oldest until 24 are left.
 # [5/5] Delete the temp file. (It's also deleted if any step fails, by the EXIT trap.)
 #
@@ -58,7 +58,8 @@ export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
 
 KEEP=24
 PREFIX="backup-"
-NAME="${PREFIX}$(date -u +%Y-%m-%dT%H:%M:%SZ).sql.gz"   # ISO 8601, UTC
+# 12-hour clock, US Central (CST or CDT, whichever is in effect), e.g. backup-2026-11-27-02:00:00-PM-Central.sql.gz
+NAME="${PREFIX}$(TZ=America/Chicago date +%Y-%m-%d-%I:%M:%S-%p-Central).sql.gz"
 DEST="r2:${R2_BUCKET}"
 
 TMP="$(mktemp)"
@@ -73,8 +74,10 @@ rclone -q copyto "$TMP" "${DEST}/${NAME}"
 done_ "uploaded"
 
 began 4 "pruning: keeping the newest ${KEEP}"
-# The names sort oldest-first, so everything before the last $KEEP is old.
-mapfile -t backups < <(rclone -q lsf "$DEST" --include "${PREFIX}*" | sort)
+# AM/PM names don't sort by time (01:00 PM sorts before 11:00 AM), so sort by each object's
+# upload time instead (in UTC, so DST changes can't reorder them). Everything before the last $KEEP is old.
+mapfile -t backups < <(TZ=UTC rclone -q lsf "$DEST" --include "${PREFIX}*" --format tp --separator '|' \
+  | sort | cut -d'|' -f2-)
 extra=$(( ${#backups[@]} > KEEP ? ${#backups[@]} - KEEP : 0 ))
 for old in "${backups[@]:0:extra}"; do
   rclone -q deletefile "${DEST}/${old}"
