@@ -7,7 +7,7 @@ Shared Postgres instance for homelab apps (easydocs, homecloud, wishly).
 - **Image:** `postgres:18.6`
 - **Data:** named volume `prod_pgdata` → `/var/lib/postgresql` (`PGDATA=/var/lib/postgresql/18/docker`)
 - **Port:** `5432` published on all interfaces
-- **Backups:** every 2h to Cloudflare R2 (`pg_dumpall`, newest 24 kept), from cron on this host. See [backup/](backup/README.md)
+- **Backups:** hourly to Cloudflare R2 (`pg_dumpall`, newest 168 kept = 7 days), from cron on this host. See [backup/](backup/README.md)
 
 ```sh
 ssh postgres.ad.gavinf.com

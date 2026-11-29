@@ -75,9 +75,15 @@
 	}
 
 	# KVM UI. Plain HTTP on the default port 80 (nothing on 443); Caddy supplies the cert.
+	# The JetKVM 403s its WebRTC signaling WebSocket (/webrtc/signaling/client) unless both
+	# Host and Origin are its own address, so the UI hangs on "Connecting to device...".
+	# Rewrite both to the device's.
 	@kvm host kvm.ui.gavinf.com
 	handle @kvm {
-		reverse_proxy 10.0.4.230
+		reverse_proxy 10.0.4.230 {
+			header_up Host 10.0.4.230
+			header_up Origin http://10.0.4.230
+		}
 	}
 
 	# Template for the next non-k8s one (plain-HTTP backend). A k8s app needs nothing here.

@@ -8,9 +8,18 @@ connect to db with `pgcli` as superuser `postgres`
 pgcli -h postgres.ad.gavinf.com -U postgres;
 ```
 
+
+```
+create role <role_name> login password '<role_password>';
+
+create database <db_name> owner <role_name>;
+revoke all on database <db_name> from public;
+revoke all on database typetest from public;
+```
+
 create the user with desired name as `<role_name>` and setting a password
 ```
-create role <role_name> login password <role_password>;
+create role <role_name> login password '<role_password>';
 ```
 - `<role_name>` is the desired role name
 - `<role_password>` is the desired role password

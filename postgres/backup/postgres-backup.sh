@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Back up the whole Postgres server to Cloudflare R2, and keep only the newest 24 backups.
-# Runs on postgres.ad.gavinf.com every 2 hours from /etc/cron.d/postgres-backup, or by hand any time:
+# Back up the whole Postgres server to Cloudflare R2, and keep only the newest 168 backups (7 days).
+# Runs on postgres.ad.gavinf.com every hour from /etc/cron.d/postgres-backup, or by hand any time:
 #   sudo postgres-backup
 #
 # [1/5] Log in to Infisical as the postgres-backup machine identity and fetch the R2 keys.
 # [2/5] pg_dumpall inside the `postgres` container (every database, plus the roles and their
 #       passwords), streamed straight into gzip: only the compressed temp file ever touches disk.
 # [3/5] Upload it as backup-YYYY-MM-DD-HH:MM:SS-AM-Central.sql.gz (12-hour clock, US Central time).
-# [4/5] Only once the upload worked: list the backups and delete the oldest until 24 are left.
+# [4/5] Only once the upload worked: list the backups and delete the oldest until 168 are left.
 # [5/5] Delete the temp file. (It's also deleted if any step fails, by the EXIT trap.)
 #
 # Any failure stops the script right there, so nothing is deleted unless the new backup uploaded.
@@ -56,7 +56,7 @@ export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
 # The token can only touch objects in this bucket, so don't let rclone try to check or create it.
 export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
 
-KEEP=24
+KEEP=168
 PREFIX="backup-"
 # 12-hour clock, US Central (CST or CDT, whichever is in effect), e.g. backup-2026-11-27-02:00:00-PM-Central.sql.gz
 NAME="${PREFIX}$(TZ=America/Chicago date +%Y-%m-%d-%I:%M:%S-%p-Central).sql.gz"
