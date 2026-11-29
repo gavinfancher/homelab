@@ -1,0 +1,119 @@
+# dash.ui.gavinf.com: bookmarks to every homelab service. A static page (dist/, mounted from the
+# dash-site ConfigMap) served by Python's http.server from a pinned vendor image: nothing to build or
+# push. The pod settings follow homek8s docs/app-standard.md: one replica, Recreate, 30s tolerations.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dash
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dash
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: dash
+  template:
+    metadata:
+      labels:
+        app: dash
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # Replace the pod on an unreachable node after 30s instead of the default 5 minutes.
+      tolerations:
+        - { key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 30 }
+        - { key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30 }
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534 # nobody
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: python:3.12.11-slim
+          command: ["python", "-m", "http.server", "8000", "--directory", "/site"]
+          env:
+            - { name: PYTHONDONTWRITEBYTECODE, value: "1" }
+          ports:
+            - name: http
+              containerPort: 8000
+          livenessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 30
+          readinessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 5m, memory: 24Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: site
+              mountPath: /site
+              readOnly: true
+      volumes:
+        - name: site
+          configMap:
+            name: dash-site
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dash
+spec:
+  selector:
+    app: dash
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+# LAN and tailnet only: DC01's ui.gavinf.com zone sends every name to Caddy, which hands it to Traefik.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dash
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: dash.ui.gavinf.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: dash
+                port:
+                  name: http
+---
+# Only Traefik may open connections to the pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dash-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app: dash
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: 8000

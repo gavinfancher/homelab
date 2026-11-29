@@ -1,0 +1,333 @@
+:root {
+  --bg: #0d0d0d;
+  --bg-2: #121212;
+  --panel: #161616;
+  --panel-2: #1b1b1b;
+  --elev: #212121;
+  --border: #2b2b2b;
+  --text: #ededed;
+  --muted: #a1a1a1;
+  --faint: #6e6e6e;
+  --accent: #3fd79a;
+  --accent-soft: #102420;
+  --ok: #2aa877;
+  --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  --radius: 3px;
+  --radius-sm: 2px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.55 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* ── Landing (gavinf.com) ────────────────────────────────── */
+
+/* .land-shell, .land-header, .land-logo-mark and .btn-login are shared with
+   the dashboard; everything below .land-doc is the landing document alone. */
+
+.land-shell {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.land-header {
+  height: 52px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  flex-shrink: 0;
+}
+
+.land-logo-mark {
+  width: 32px;
+  height: 32px;
+  background: var(--accent-soft);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-login {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  transition:
+    border-color 0.12s,
+    background 0.12s;
+}
+
+.btn-login:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* The document itself. It sits a little above centre and fits one screen —
+   the destinations are the point, so nothing should push them below the fold. */
+
+.land-doc {
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 0 28px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.land-eyebrow {
+  margin: 0 0 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+}
+
+.land-title {
+  margin: 0 0 10px;
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: -0.9px;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.land-lead {
+  margin: 0 0 22px;
+  font-size: 17px;
+  color: var(--text);
+}
+
+.land-body {
+  margin: 0 0 36px;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--muted);
+  max-width: 58ch;
+}
+
+/* Destinations — the same card language as the dashboard's service grid, so
+   the two pages read as one system. */
+
+.land-dests {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.land-dest {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-decoration: none;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+
+.land-dest:hover {
+  background: var(--panel-2);
+  border-color: var(--accent);
+}
+
+.land-dest-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  transition: color 0.12s;
+}
+
+.land-dest:hover .land-dest-label {
+  color: var(--accent);
+}
+
+.land-dest-arrow {
+  flex-shrink: 0;
+  color: var(--faint);
+  transition:
+    color 0.12s,
+    transform 0.12s;
+}
+
+.land-dest:hover .land-dest-arrow {
+  color: var(--accent);
+  transform: translate(1px, -1px);
+}
+
+.land-dest-note {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+@media (max-width: 560px) {
+  .land-doc {
+    justify-content: flex-start;
+    padding: 44px 20px 56px;
+  }
+
+  .land-title {
+    font-size: 28px;
+    letter-spacing: -0.6px;
+  }
+}
+
+/* ── Dashboard (dash.ui.gavinf.com) ────────────────────────── */
+
+.dash-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-header {
+  height: 52px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  flex-shrink: 0;
+}
+
+.dash-brand {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.2px;
+}
+
+.dash-content {
+  flex: 1;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 36px 32px;
+}
+
+.dash-section-label {
+  margin: 0 0 16px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.service-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.service-card {
+  display: block;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-decoration: none;
+  color: var(--text);
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+
+.service-card:hover {
+  background: var(--panel-2);
+  border-color: var(--accent);
+}
+
+.service-card-icon {
+  width: 38px;
+  height: 38px;
+  background: var(--accent-soft);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+
+.service-card-name {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.service-card-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.service-card-host {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+.tag {
+  padding: 1px 6px;
+  font-size: 10.5px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.dash-group + .dash-group {
+  margin-top: 32px;
+}
+
+@media (max-width: 560px) {
+  .dash-header { padding: 0 16px; }
+  .dash-content { padding: 24px 16px; }
+}

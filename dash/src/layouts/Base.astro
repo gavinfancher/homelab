@@ -1,0 +1,24 @@
+---
+import '../styles/app.css';
+interface Props { title: string; description?: string }
+const { title, description = 'Personal cloud infrastructure portal.' } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <!-- The landing page gets shared as a link more than it gets browsed to,
+         so give the unfurl the same title and blurb as the page. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta name="twitter:card" content="summary" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
