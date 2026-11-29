@@ -5,13 +5,13 @@ places: on the Proxmox host itself, and in a pod on each k8s worker. Testing bot
 
 ```
 Mac ──► pve NIC ──► pve host                                      iperf3 -c 10.0.4.10   the baseline
-Mac ──► pve NIC ──► bridge ──► k8s VM ──► pod network ──► pod     iperf3 -c 10.0.4.22   k8s-w2
-                                                                  iperf3 -c 10.0.4.23   k8s-w3
+Mac ──► pve NIC ──► bridge ──► k8s VM ──► pod network ──► pod     iperf3 -c 10.0.4.21   k8s-w1
+                                                                  iperf3 -c 10.0.4.22   k8s-w2
 ```
 
 - **pve (10.0.4.10)** measures the physical link, plus Wi-Fi or the switch on your side. Anything running on pve, or in
   a VM on it, gets at most this.
-- **a k8s worker (10.0.4.22 / .23)** measures the path k8s apps are actually reached by: the same link, then the
+- **a k8s worker (10.0.4.21 / .22)** measures the path k8s apps are actually reached by: the same link, then the
   VM's virtual NIC, then flannel into a pod. If it's well under the pve number, the loss is inside the homelab, not
   on the network.
 - It doesn't go through Caddy or Traefik. iperf3 isn't HTTP, so it can't. For the path a web UI takes, use the
@@ -40,7 +40,7 @@ systemctl status iperf3         # active (running)
 
 ```sh
 kubectl apply -f iperf3/iperf3.yaml
-kubectl -n iperf3 get pods -o wide        # one Running on k8s-w2, one on k8s-w3
+kubectl -n iperf3 get pods -o wide        # one Running on k8s-w1, one on k8s-w2
 ```
 
 **Mac:**
@@ -59,10 +59,10 @@ iperf3 -c 10.0.4.10 -u -b 0    # UDP, unlimited rate: shows jitter and packet lo
 iperf3 -c 10.0.4.10 -t 30      # run 30 seconds instead of 10
 ```
 
-Swap in `10.0.4.22` or `10.0.4.23` for a k8s worker. A quick full comparison, both directions:
+Swap in `10.0.4.21` or `10.0.4.22` for a k8s worker. A quick full comparison, both directions:
 
 ```sh
-for h in 10.0.4.10 10.0.4.22 10.0.4.23; do
+for h in 10.0.4.10 10.0.4.21 10.0.4.22; do
   echo "== $h";
   iperf3 -c $h    | grep receiver
   iperf3 -c $h -R | grep receiver
@@ -73,7 +73,7 @@ done
 
 ```sh
 kubectl -n iperf3 get pods -o wide                          # note the pods' IPs (10.42.x.x)
-kubectl -n iperf3 exec <pod on k8s-w2> -- iperf3 -c <IP of the pod on k8s-w3>
+kubectl -n iperf3 exec <pod on k8s-w1> -- iperf3 -c <IP of the pod on k8s-w2>
 ```
 
 ## reading the results

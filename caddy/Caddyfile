@@ -47,7 +47,7 @@
 # Workers first, the control plane last: if a node doesn't answer, Caddy moves on to the next one within a
 # few seconds, so rebooting one node doesn't take the sites down.
 (k8s_backend) {
-	reverse_proxy https://10.0.4.22 https://10.0.4.23 https://10.0.4.20 {
+	reverse_proxy https://10.0.4.21 https://10.0.4.22 https://10.0.4.20 {
 		# Traefik routes by Host, so send the name the browser asked for, not the upstream's IP.
 		header_up Host {http.request.host}
 		lb_policy first
