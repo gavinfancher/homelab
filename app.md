@@ -27,4 +27,3 @@ creating the infisical project
 4. in machine identities, select the k8s-cluster identity and enable viewer access to the project you just created
 
 ----
-
