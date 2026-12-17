@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Back up the whole Postgres server to Cloudflare R2, and keep only the newest 168 backups (7 days).
-# Runs on postgres.ad.gavinf.com every hour from /etc/cron.d/postgres-backup, or by hand any time:
+# Back up the whole Postgres server to Cloudflare R2, and keep only the newest 42 backups (7 days).
+# Runs on postgres.ad.gavinf.com every 4 hours from /etc/cron.d/postgres-backup, or by hand any time:
 #   sudo postgres-backup
 #
 # [1/5] Log in to Infisical as the postgres-backup machine identity and fetch the R2 keys.
 # [2/5] pg_dumpall inside the `postgres` container (every database, plus the roles and their
 #       passwords), streamed straight into gzip: only the compressed temp file ever touches disk.
-# [3/5] Upload it as backup-YYYY-MM-DD-HH:MM:SS-AM-Central.sql.gz (12-hour clock, US Central time).
-# [4/5] Only once the upload worked: list the backups and delete the oldest until 168 are left.
+# [3/5] Upload it as backup-<countdown>-YYYY-MM-DD-HH:MM:SS-Central.sql.gz (24-hour clock, US Central time).
+#       The countdown shrinks every second, so the newest backup sorts first by name (see NAME below).
+# [4/5] Only once the upload worked: list the backups and delete the oldest until 42 are left.
 # [5/5] Delete the temp file. (It's also deleted if any step fails, by the EXIT trap.)
 #
 # Any failure stops the script right there, so nothing is deleted unless the new backup uploaded.
@@ -56,10 +57,14 @@ export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
 # The token can only touch objects in this bucket, so don't let rclone try to check or create it.
 export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
 
-KEEP=168
+KEEP=42   # every 4 hours for 7 days
 PREFIX="backup-"
-# 12-hour clock, US Central (CST or CDT, whichever is in effect), e.g. backup-2026-11-27-02:00:00-PM-Central.sql.gz
-NAME="${PREFIX}$(TZ=America/Chicago date +%Y-%m-%d-%I:%M:%S-%p-Central).sql.gz"
+# The R2 dashboard lists objects by name, A to Z, and has no newest-first order. So each name starts with a
+# countdown, 9999999999 minus the Unix time: always 10 digits (until the year 2286), smaller for every later
+# backup, so the newest sorts to the top. The readable time follows it, 24-hour clock, US Central
+# (CST or CDT, whichever is in effect), e.g. backup-8202782797-2026-12-13-21:00:02-Central.sql.gz
+NOW=$(date +%s)
+NAME="${PREFIX}$(( 9999999999 - NOW ))-$(TZ=America/Chicago date -d "@${NOW}" +%Y-%m-%d-%H:%M:%S-Central).sql.gz"
 DEST="r2:${R2_BUCKET}"
 
 TMP="$(mktemp)"
@@ -74,8 +79,9 @@ rclone -q copyto "$TMP" "${DEST}/${NAME}"
 done_ "uploaded"
 
 began 4 "pruning: keeping the newest ${KEEP}"
-# AM/PM names don't sort by time (01:00 PM sorts before 11:00 AM), so sort by each object's
-# upload time instead (in UTC, so DST changes can't reorder them). Everything before the last $KEEP is old.
+# Sort by each object's upload time, not by name: older backups in the bucket use other name formats
+# (UTC, then 12-hour AM/PM) that don't line up with the countdown names.
+# Times are listed in UTC, so DST changes can't reorder them. Everything before the last $KEEP is old.
 mapfile -t backups < <(TZ=UTC rclone -q lsf "$DEST" --include "${PREFIX}*" --format tp --separator '|' \
   | sort | cut -d'|' -f2-)
 extra=$(( ${#backups[@]} > KEEP ? ${#backups[@]} - KEEP : 0 ))

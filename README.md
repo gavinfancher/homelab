@@ -1,12 +1,24 @@
 # homelab
 
-The base layer of my homelab: the Proxmox host and the small pieces of infrastructure around it.
+In July 2025 I started down the rabbit hole of homelabbing! My day job is running an IT help desk,
+and the homelab is where I learn the parts I don't get to touch at work: the servers, the network,
+identity, and keeping it all running. I try to practice the idea that all compute should be
+ephemeral, so machines get rebuilt from code, not by hand.
 
+This repo is the base layer: the Proxmox host and the small pieces of infrastructure around it.
 The rest lives in its own repos:
 
-- [homecloud](https://github.com/gavinfancher/homecloud): a web page that provisions VMs on the Proxmox host
-- [homek8s](https://github.com/gavinfancher/homek8s): the k3s cluster and its apps (served as `*.ui.gavinf.com` through Caddy)
-- ad-at-home: DC01 and the `ad.gavinf.com` AD / DNS / DHCP
+| Repo | What it is |
+|---|---|
+| [pixie](https://github.com/gavinfancher/pixie) | netboot a bare-metal machine and install Ubuntu without a USB stick |
+| [homecloud](https://github.com/gavinfancher/homecloud) | a web page that creates VMs on the Proxmox host |
+| [homek8s](https://github.com/gavinfancher/homek8s) | the k3s cluster my apps run on, deployed from git with Argo CD |
+| [AD-at-home](https://github.com/gavinfancher/AD-at-home) | Windows Server Active Directory, DNS and DHCP, synced to Entra ID |
+| [wishly](https://github.com/gavinfancher/wishly) | yearly email reminders, run like a production service on homek8s |
+| [easydocs](https://github.com/gavinfancher/easydocs) | self-hosted markdown docs on homek8s |
+
+Every web UI is internal, at `*.ui.gavinf.com` on my LAN and tailnet. Wishly is the one app open to
+the internet, through a Cloudflare Tunnel.
 
 ## Network
 
@@ -22,6 +34,9 @@ The rest lives in its own repos:
 
 ```
 pve/      fixes for the Proxmox host itself (no-subscription pop-up)
+ansible/  patching every Linux box: OS upgrades and Tailscale upgrades
+postgres/ the shared Postgres the apps use, with backups to Cloudflare R2 every 4 hours
+infisical/ the machine identity the cluster uses to read secrets
 caddy/    the front door for every web UI: *.ui.gavinf.com, Let's Encrypt wildcard, k8s apps handed to Traefik
 speedtest/ speed.ui.gavinf.com, a browser speed test on homek8s (applied by hand)
 dash/     dash.ui.gavinf.com, bookmarks to every service, a static page on homek8s (applied by hand)

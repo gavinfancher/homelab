@@ -1,16 +1,16 @@
 # postgres backups to R2
 
-Every hour, and whenever you run it by hand, `postgres.ad.gavinf.com` dumps the whole server and
-uploads it to Cloudflare R2. The newest 168 (7 days) are kept, and each run deletes anything older after its own
+Every 4 hours, and whenever you run it by hand, `postgres.ad.gavinf.com` dumps the whole server and
+uploads it to Cloudflare R2. The newest 42 (7 days) are kept, and each run deletes anything older after its own
 upload succeeds.
 
 ```
-cron (every hour, root)  or  sudo postgres-backup
+cron (every 4 hours, root)  or  sudo postgres-backup
    └─ postgres-backup.sh
         ├─ infisical login (machine identity postgres-backup) ──► R2 keys from project homelab-postgres, env prod
         ├─ docker exec postgres pg_dumpall | gzip       every database, plus roles and their passwords
-        ├─ rclone copyto ──► r2:postgres-backups/backup-YYYY-MM-DD-HH:MM:SS-AM-Central.sql.gz   (12h, US Central)
-        └─ rclone deletefile on all but the newest 168 (by upload time)
+        ├─ rclone copyto ──► r2:postgres-backups/backup-<countdown>-YYYY-MM-DD-HH:MM:SS-Central.sql.gz   (24h, US Central)
+        └─ rclone deletefile on all but the newest 42 (by upload time)
 ```
 
 - **Why on the DB host, not a k8s CronJob:** nothing to package. The host already has `pg_dumpall` (inside the
@@ -23,7 +23,10 @@ cron (every hour, root)  or  sudo postgres-backup
   client secret in Infisical and this box can read nothing.
 - **Nothing is deleted unless the new backup uploaded.** If login, dump or upload fails, the script stops first.
 - **One run at a time.** A manual run while cron's is going says so and exits.
-- **Manual backups count toward the 168.** Each one pushes the oldest out, like a scheduled one.
+- **Newest first in the R2 dashboard.** The dashboard sorts by name, A to Z. The `<countdown>` is
+  9999999999 minus the Unix time, 10 digits, smaller for every later backup, so the newest is at the top. The
+  time after it is just for reading.
+- **Manual backups count toward the 42.** Each one pushes the oldest out, like a scheduled one.
 - The dump holds password hashes. The bucket stays private, and the R2 token can only touch this bucket.
 
 ## files
@@ -85,7 +88,7 @@ cron (every hour, root)  or  sudo postgres-backup
    ```sh
    sudo postgres-backup
    ```
-   From then on cron also runs it at 00:00, 01:00, ... (host time). Its log is `/var/log/postgres-backup.log`.
+   From then on cron also runs it at 00:00, 04:00, 08:00, ... (host time, UTC). Its log is `/var/log/postgres-backup.log`.
 
 ## updating the script
 
@@ -105,10 +108,11 @@ ssh -t ubuntu@postgres.ad.gavinf.com sudo postgres-backup     # from your Mac
 ## checking on it
 
 ```sh
-tail /var/log/postgres-backup.log     # one "uploaded" line every hour
+tail /var/log/postgres-backup.log     # one "uploaded" line every 4 hours
 ```
 
-Or look at the bucket in the R2 dashboard. Nothing alerts if it stops: the newest name should be under 1 hour old.
+Or look at the bucket in the R2 dashboard: the top object is the newest, and should be under 4 hours old.
+Nothing alerts if it stops.
 
 ## restoring
 
@@ -132,16 +136,16 @@ What a good run prints:
 2026-11-26T18:52:04Z INF Injecting 4 Infisical secrets into your application process
 2026-11-26T18:52:04Z [2/5] dumping every database (pg_dumpall | gzip)
 2026-11-26T18:52:04Z       ✓ 100K compressed (0s)
-2026-11-26T18:52:04Z [3/5] uploading backup-2026-11-26-12:52:04-PM-Central.sql.gz to r2:postgres-backups
+2026-11-26T18:52:04Z [3/5] uploading backup-8204280875-2026-11-26-12:52:04-Central.sql.gz to r2:postgres-backups
 2026-11-26T18:52:05Z       ✓ uploaded (1s)
-2026-11-26T18:52:05Z [4/5] pruning: keeping the newest 168
+2026-11-26T18:52:05Z [4/5] pruning: keeping the newest 42
 2026-11-26T18:52:05Z       ✓ 3 in bucket, deleted 0, 3 left (0s)
 2026-11-26T18:52:05Z [5/5] removing the temp file
 2026-11-26T18:52:05Z       ✓ removed (0s)
 2026-11-26T18:52:05Z backup done in 2s
 ```
 
-Once there are more than 168, step 4 also prints a `deleted <name>` line for each old one it removes.
+Once there are more than 42, step 4 also prints a `deleted <name>` line for each old one it removes.
 A failure prints `✗ failed at step N/5` after the error, and nothing after that step runs.
 
 | you see | cause | fix |
@@ -169,3 +173,4 @@ A failure prints `✗ failed at step N/5` after the error, and nothing after tha
 | 2026-11-26 | Names changed to ISO 8601 UTC with seconds, `backup-YYYY-MM-DDTHH:MM:SSZ.sql.gz` (`T` between date and time, `Z` = UTC). The existing backups were renamed to match (seconds `00` where the old names had none). Colons are fine in R2 and on Linux; macOS Finder shows them as `/`, which is only cosmetic. |
 | 2026-11-27 | Names changed to 12-hour US Central time, `backup-YYYY-MM-DD-HH:MM:SS-AM-Central.sql.gz` (`AM`/`PM`; CST or CDT, whichever is in effect). These names no longer sort by time, so pruning now orders backups by their upload time in R2 instead of by name. Existing UTC-named backups don't need renaming: they're pruned by upload time like the rest. Log lines stay in UTC. |
 | 2026-11-27 | Schedule changed from every 2 hours to every hour (`0 * * * *`), and retention from 24 to 168 backups (7 days). Reinstall the cron file and script on the host. |
+| 2026-12-13 | Schedule changed from every hour to every 4 hours (`0 */4 * * *`), and retention from 168 to 42 backups (still 7 days). Names changed to `backup-<countdown>-YYYY-MM-DD-HH:MM:SS-Central.sql.gz`, 24-hour clock, so the newest sorts first in the R2 dashboard. Older names (`backup-2026-...`) sort above the new ones until pruning removes them, within 7 days. Reinstall the cron file and script on the host. |
