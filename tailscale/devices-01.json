@@ -1,0 +1,27 @@
+{
+  "addresses": [
+    "100.69.98.95",
+    "fd7a:115c:a1e0::442f:6260"
+  ],
+  "id": "7556210961141962",
+  "nodeId": "nqvDcErD1221CNTRL",
+  "user": "gavinfancher@github",
+  "oauthClientId": "",
+  "name": "caddy.kudu-cliff.ts.net",
+  "hostname": "caddy",
+  "clientVersion": "1.104.7-tfb3b9b296-g0651cc45e",
+  "updateAvailable": true,
+  "os": "linux",
+  "created": "2026-11-26T04:08:14Z",
+  "connectedToControl": true,
+  "lastSeen": "2026-12-18T21:28:49Z",
+  "expires": "2027-05-25T04:08:14Z",
+  "keyExpiryDisabled": true,
+  "authorized": true,
+  "isExternal": false,
+  "machineKey": "mkey:2e1ef16b1035690095cfe50bdfea5ad6000bf8d15489239855719ae98619d17d",
+  "nodeKey": "nodekey:5bcc564dad55aaf23bc76b17643eab7ca54b4269ac8c4aef5987e0e14405625f",
+  "tailnetLockKey": "nlpub:39f67a1ce54b8f4b7226ea26642fd20ab114aaf1d6c7a51c555e1b3bd2196d1c",
+  "blocksIncomingConnections": false,
+  "tailnetLockError": ""
+}

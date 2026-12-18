@@ -1,0 +1,90 @@
+[
+  {
+    "name": "caddy",
+    "hostname": "caddy",
+    "os": "linux",
+    "clientVersion": "1.104.7-tfb3b9b296-g0651cc45e",
+    "updateAvailable": true,
+    "ipv4": "100.69.98.95"
+  },
+  {
+    "name": "gavin-iphone-17-pro",
+    "hostname": "localhost",
+    "os": "iOS",
+    "clientVersion": "1.106.6-1-t30c547a20-g232ccd588",
+    "updateAvailable": false,
+    "ipv4": "100.70.190.14"
+  },
+  {
+    "name": "gavin-macbook-pro",
+    "hostname": "gavin-macbook-pro",
+    "os": "macOS",
+    "clientVersion": "1.106.6-1-t30c547a20-g232ccd588",
+    "updateAvailable": true,
+    "ipv4": "100.80.99.58"
+  },
+  {
+    "name": "k8s-cp",
+    "hostname": "k8s-cp",
+    "os": "linux",
+    "clientVersion": "1.104.7-tfb3b9b296-g0651cc45e",
+    "updateAvailable": true,
+    "ipv4": "100.75.249.95"
+  },
+  {
+    "name": "k8s-w1",
+    "hostname": "k8s-w2",
+    "os": "linux",
+    "clientVersion": "1.104.7-tfb3b9b296-g0651cc45e",
+    "updateAvailable": true,
+    "ipv4": "100.72.148.65"
+  },
+  {
+    "name": "k8s-w2",
+    "hostname": "k8s-w3",
+    "os": "linux",
+    "clientVersion": "1.104.7-tfb3b9b296-g0651cc45e",
+    "updateAvailable": true,
+    "ipv4": "100.95.19.65"
+  },
+  {
+    "name": "pixie",
+    "hostname": "pixie",
+    "os": "linux",
+    "clientVersion": "1.104.7-tfb3b9b296-g0651cc45e",
+    "updateAvailable": true,
+    "ipv4": "100.96.100.101"
+  },
+  {
+    "name": "postgres",
+    "hostname": "postgres",
+    "os": "linux",
+    "clientVersion": "1.106.6-1-t30c547a20-g232ccd588",
+    "updateAvailable": false,
+    "ipv4": "100.80.115.89"
+  },
+  {
+    "name": "pve",
+    "hostname": "pve",
+    "os": "linux",
+    "clientVersion": "1.106.6-1-t30c547a20-g232ccd588",
+    "updateAvailable": false,
+    "ipv4": "100.106.79.65"
+  },
+  {
+    "name": "rex-iphone",
+    "hostname": "rex-iphone",
+    "os": "iOS",
+    "clientVersion": "1.106.3-dev20261208-gf1c433f65",
+    "updateAvailable": true,
+    "ipv4": "100.86.164.35"
+  },
+  {
+    "name": "rex-mbp",
+    "hostname": "rex-mbp",
+    "os": "macOS",
+    "clientVersion": "1.105.0-dev20261203-gfd6318a2a",
+    "updateAvailable": false,
+    "ipv4": "100.73.101.30"
+  }
+]
