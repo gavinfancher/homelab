@@ -1,4 +1,4 @@
-# Everything for dash.ui.gavinf.com. The built page (dist/, from `npm run build`) goes into a
+# Everything for dash.ui.gavinf.com and app.ui.gavinf.com. The built pages (dist/, from `npm run build`) go into a
 # ConfigMap; its name gets a hash of the contents, so a rebuilt page rolls the pod by itself.
 #
 #   ./deploy.sh                 # build, then kubectl apply -k .
@@ -15,4 +15,5 @@ configMapGenerator:
   - name: dash-site
     files:
       - dist/index.html
+      - app.html=dist/app/index.html
       - dist/favicon.svg

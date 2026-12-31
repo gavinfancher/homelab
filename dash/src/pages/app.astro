@@ -1,0 +1,189 @@
+---
+// app.ui.gavinf.com: one page with a sidebar of every app.
+// Each app keeps its own backend and address; it's loaded in an iframe the first time it's opened, then
+// kept loaded but hidden, so switching back is instant and nothing typed is lost.
+import Base from '../layouts/Base.astro';
+
+const ICONS = {
+  wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  notebook: '<path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M16 2v20"/>',
+  briefcase: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  check: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m8 12 3 3 5-6"/>',
+  docs: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/>',
+  keyboard: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01"/><path d="M10 8h.01"/><path d="M14 8h.01"/><path d="M18 8h.01"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/><path d="M7 16h10"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  chart: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+  sync: '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/>',
+  screen: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+};
+
+// tab: opens in a new tab. Argo CD and the KVM refuse to be embedded; wishly.dev is another site,
+// so the browser would keep its sign-in separate inside a frame.
+type App = { id: string; name: string; href: string; icon: keyof typeof ICONS; tab?: boolean };
+const ui = (host: string) => `https://${host}.ui.gavinf.com`;
+
+const GROUPS: { label: string; apps: App[] }[] = [
+  {
+    label: 'Apps',
+    apps: [
+      { id: 'money', name: 'money', href: ui('money'), icon: 'wallet' },
+      { id: 'notes', name: 'notes', href: ui('notes'), icon: 'notebook' },
+      { id: 'nextup', name: 'nextup', href: ui('nextup'), icon: 'briefcase' },
+      { id: 'checkin', name: 'checkin', href: ui('checkin'), icon: 'check' },
+      { id: 'easydocs', name: 'easydocs', href: ui('easydocs'), icon: 'docs' },
+      { id: 'typetest', name: 'typetest', href: ui('typetest'), icon: 'keyboard' },
+      { id: 'wishly', name: 'Wishly', href: 'https://wishly.dev', icon: 'bell', tab: true },
+    ],
+  },
+  {
+    label: 'Infrastructure',
+    apps: [
+      { id: 'homecloud', name: 'homecloud', href: ui('homecloud'), icon: 'cloud' },
+      { id: 'proxmox', name: 'Proxmox', href: ui('pve'), icon: 'grid' },
+      { id: 'speed', name: 'Speedtest', href: ui('speed'), icon: 'gauge' },
+      { id: 'grafana', name: 'Grafana', href: `${ui('grafana')}/d/homek8s-vitals`, icon: 'chart' },
+      { id: 'argocd', name: 'Argo CD', href: ui('argocd'), icon: 'sync', tab: true },
+      { id: 'kvm', name: 'KVM', href: ui('kvm'), icon: 'screen', tab: true },
+    ],
+  },
+];
+---
+<Base title="Apps · gavinf" description="Every app in one place.">
+  <div class="hub" id="hub" data-collapsed>
+    <aside class="side">
+      <button class="row toggle" id="toggle" type="button" aria-label="Sidebar" aria-expanded="false" title="Show or hide names">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
+        <span class="name">gavinf</span>
+      </button>
+      <nav aria-label="Apps">
+        {GROUPS.map((g) => (
+          <div class="group">
+            <p class="group-label">{g.label}</p>
+            {g.apps.map((a) => (
+              <a class="row" title={a.name} aria-label={a.tab ? `${a.name} (new tab)` : a.name}
+                href={a.tab ? a.href : `/${a.id}`}
+                target={a.tab ? '_blank' : undefined} rel={a.tab ? 'noopener' : undefined}
+                data-app={a.tab ? undefined : a.id} data-src={a.tab ? undefined : a.href}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS[a.icon]} />
+                <span class="name">{a.name}</span>
+                {a.tab && <span class="out" aria-hidden="true">↗</span>}
+              </a>
+            ))}
+          </div>
+        ))}
+      </nav>
+    </aside>
+    <main class="stage" id="stage"></main>
+  </div>
+</Base>
+
+<script>
+  const hub = document.getElementById('hub')!;
+  const stage = document.getElementById('stage')!;
+  const toggle = document.getElementById('toggle')!;
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-app]')];
+  const frames = new Map<string, HTMLIFrameElement>();
+
+  const load = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+  const save = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* unavailable */ } };
+
+  function setCollapsed(collapsed: boolean) {
+    hub.toggleAttribute('data-collapsed', collapsed);
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+  }
+  setCollapsed(load('hub.sidebar') !== 'open');
+  toggle.addEventListener('click', () => {
+    const collapsed = !hub.hasAttribute('data-collapsed');
+    setCollapsed(collapsed);
+    save('hub.sidebar', collapsed ? 'collapsed' : 'open');
+  });
+
+  // The address says which app is showing: /money. With none, the last one used. (/#money, the old form, still works.)
+  function show() {
+    const wanted = location.pathname.split('/')[1] || location.hash.slice(1) || load('hub.last');
+    const link = links.find((l) => l.dataset.app === wanted) ?? links[0];
+    const id = link.dataset.app!;
+    if (location.pathname !== `/${id}` || location.hash) history.replaceState(null, '', `/${id}`);
+    let frame = frames.get(id);
+    if (!frame) {
+      frame = document.createElement('iframe');
+      frame.title = link.title;
+      frame.allow = 'clipboard-read; clipboard-write; fullscreen';
+      frame.src = link.dataset.src!;
+      frames.set(id, frame);
+      stage.append(frame);
+    }
+    for (const [key, f] of frames) f.classList.toggle('on', key === id);
+    for (const l of links) {
+      if (l === link) l.setAttribute('aria-current', 'page');
+      else l.removeAttribute('aria-current');
+    }
+    document.title = `${link.title} · gavinf`;
+    save('hub.last', id);
+    frame.focus(); // so an app's own keyboard shortcuts work straight away
+  }
+  for (const link of links) {
+    link.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a new tab or window, as usual
+      e.preventDefault();
+      if (location.pathname !== link.pathname) history.pushState(null, '', link.pathname);
+      show();
+    });
+  }
+  addEventListener('popstate', show);
+  show();
+</script>
+
+<style>
+  .hub { height: 100dvh; display: flex; }
+  .side {
+    width: 200px; flex-shrink: 0; padding: 8px; overflow-y: auto;
+    background: var(--bg-2); border-right: 1px solid var(--border);
+  }
+  .hub[data-collapsed] .side { width: 53px; }
+  .row {
+    display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 9px;
+    border: 0; border-radius: 6px; background: none; color: var(--muted);
+    font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer;
+  }
+  .row:hover { background: var(--panel-2); color: var(--text); }
+  .row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .row[aria-current] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .row svg {
+    width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .toggle { color: var(--text); font-weight: 600; }
+  .out { margin-left: auto; color: var(--faint); }
+  .group { margin-top: 12px; }
+  .group-label { height: 20px; margin: 0 0 4px; padding: 0 9px; font-size: 11px; line-height: 20px; color: var(--faint); }
+  .hub[data-collapsed] :is(.name, .out) { display: none; }
+  /* Collapsed, a line stands in for the label at the same height, so the icons don't move. */
+  .hub[data-collapsed] .group-label { padding: 0; font-size: 0; }
+  .hub[data-collapsed] .group-label::before {
+    content: ''; display: block; height: 1px; background: var(--border); transform: translateY(10px);
+  }
+
+  .stage { position: relative; flex: 1; min-width: 0; }
+  /* Frames are made by the script, so Astro's scoping can't see them. Hidden ones keep their size and scroll. */
+  .stage :global(iframe) {
+    position: absolute; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden;
+  }
+  .stage :global(iframe.on) { visibility: visible; }
+
+  /* On a phone: a strip of icons along the bottom. */
+  @media (max-width: 640px) {
+    .hub { flex-direction: column-reverse; }
+    .side, .hub[data-collapsed] .side {
+      width: 100%; display: flex; padding: 6px; overflow: auto hidden;
+      border-right: 0; border-top: 1px solid var(--border);
+    }
+    .side nav, .group { display: flex; }
+    .group { margin: 0; }
+    .row { width: 44px; height: 44px; padding: 0; justify-content: center; flex-shrink: 0; }
+    .toggle, .name, .out, .group-label { display: none; }
+  }
+</style>

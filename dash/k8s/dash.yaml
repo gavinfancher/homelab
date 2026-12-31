@@ -97,6 +97,37 @@ spec:
                 port:
                   name: http
 ---
+# app.ui.gavinf.com: the sidebar page, from the same pod. Every path without a dot (/, /money) is served
+# app.html, whose script reads the app from the path; files (/favicon.svg) are unchanged.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: app-page
+spec:
+  replacePathRegex:
+    regex: ^/[^.]*$
+    replacement: /app.html
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: app
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: dash-app-page@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: app.ui.gavinf.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: dash
+                port:
+                  name: http
+---
 # Only Traefik may open connections to the pod.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
